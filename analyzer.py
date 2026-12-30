@@ -91,6 +91,7 @@ def main():
     parser.add_argument("--failures", type=positive)
     parser.add_argument("--users", type=positive)
     parser.add_argument("--minutes", type=positive)
+    parser.add_argument("--report", help="also save the alerts to this file")
     args = parser.parse_args()
     filename = args.filename
     try:
@@ -108,14 +109,16 @@ def main():
     minutes = args.minutes or ask_number("Within how many minutes? ")
 
     alerts = analyze(events, fail_limit, user_limit, timedelta(minutes=minutes))
-    print()
-    if not alerts:
-        print("No alerts.")
-    for alert in alerts:
-        print(alert)
+    report = "\n".join(alerts) if alerts else "No alerts."
     if alerts:
-        print("\nCheck next: is the IP known? Did the user make these attempts?"
-              " What happened after any successful login?")
+        report += ("\n\nCheck next: is the IP known? Did the user make these"
+                   " attempts? What happened after any successful login?")
+    print()
+    print(report)
+    if args.report:
+        with open(args.report, "w") as report_file:
+            report_file.write(f"File checked: {filename}\n\n{report}\n")
+        print(f"\nReport saved to {args.report}")
 
 
 if __name__ == "__main__":
