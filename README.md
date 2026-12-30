@@ -10,7 +10,8 @@ A small Python tool that reads SSH logs and flags suspicious logins.
 | Successful login after repeated failures | T1110, T1078 |
 
 ## Run
-    python3 analyzer.py attack_sample.log
+    python3 analyzer.py attack_sample.log --failures 3 --users 3 --minutes 5
+    python3 -m unittest -v
 
 It asks for the failure limit, username limit and time window.
 The sample logs are made up.

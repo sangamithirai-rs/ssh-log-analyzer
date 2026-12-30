@@ -1,3 +1,4 @@
+import argparse
 import re
 import sys
 from datetime import datetime, timedelta
@@ -41,6 +42,13 @@ def ask_number(question):
         print("Please type a whole number, 1 or more.")
 
 
+def positive(text):
+    """Accept only whole numbers above 0."""
+    if text.isdecimal() and int(text) > 0:
+        return int(text)
+    raise argparse.ArgumentTypeError("use a whole number, 1 or more")
+
+
 def analyze(events, fail_limit, user_limit, window):
     """Return a list of alert messages."""
     alerts = []
@@ -78,7 +86,13 @@ def analyze(events, fail_limit, user_limit, window):
 
 
 def main():
-    filename = sys.argv[1] if len(sys.argv) > 1 else "sample.log"
+    parser = argparse.ArgumentParser(description="Flag suspicious SSH logins.")
+    parser.add_argument("filename", nargs="?", default="sample.log")
+    parser.add_argument("--failures", type=positive)
+    parser.add_argument("--users", type=positive)
+    parser.add_argument("--minutes", type=positive)
+    args = parser.parse_args()
+    filename = args.filename
     try:
         events = read_events(filename)
     except FileNotFoundError:
@@ -89,9 +103,9 @@ def main():
     for time, result, user, ip in events:
         print(time, result, user, ip)
 
-    fail_limit = ask_number("Alert after how many failures? ")
-    user_limit = ask_number("Alert after how many different usernames? ")
-    minutes = ask_number("Within how many minutes? ")
+    fail_limit = args.failures or ask_number("Alert after how many failures? ")
+    user_limit = args.users or ask_number("Alert after how many different usernames? ")
+    minutes = args.minutes or ask_number("Within how many minutes? ")
 
     alerts = analyze(events, fail_limit, user_limit, timedelta(minutes=minutes))
     print()
