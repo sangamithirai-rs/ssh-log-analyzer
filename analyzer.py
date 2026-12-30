@@ -46,7 +46,7 @@ def analyze(events, fail_limit, user_limit, window):
     alerts = []
     for ip in sorted({event[3] for event in events}):
         mine = [event for event in events if event[3] == ip]
-        most_fails = 0
+        busiest = []  # the window with the most failures
         most_users = 0
         compromised = []
 
@@ -54,15 +54,20 @@ def analyze(events, fail_limit, user_limit, window):
             # Failures from this IP in the window ending at this event
             recent = [e for e in mine
                       if e[1] == "Failed" and time - window <= e[0] <= time]
-            most_fails = max(most_fails, len(recent))
+            if len(recent) > len(busiest):
+                busiest = recent
             most_users = max(most_users, len({e[2] for e in recent}))
             if result == "Accepted" and len(recent) >= fail_limit:
                 compromised.append(
                     f"{user} logged in at {time} after {len(recent)} failures")
 
-        if most_fails >= fail_limit:
+        if len(busiest) >= fail_limit:
+            names = ", ".join(sorted({e[2] for e in busiest}))
             alerts.append(f"[MEDIUM] Password guessing (T1110.001): {ip} "
-                          f"had {most_fails} failures in the window")
+                          f"had {len(busiest)} failures in the window\n"
+                          f"    First failure: {busiest[0][0]}\n"
+                          f"    Last failure:  {busiest[-1][0]}\n"
+                          f"    Usernames:     {names}")
         if most_users >= user_limit:
             alerts.append(f"[MEDIUM] Possible password spraying (T1110.003): "
                           f"{ip} tried {most_users} usernames in the window")
